@@ -1,0 +1,220 @@
+/* Page hero (shared) */
+.page-hero {
+  height: 55vh;
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+}
+
+.page-hero__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(44, 42, 38, 0.35), rgba(44, 42, 38, 0.65));
+}
+
+.page-hero__content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: var(--color-white);
+}
+
+.hero__eyebrow-tag {
+  font-size: 0.75rem;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--color-accent-light);
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.page-hero__content h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 300;
+  margin-bottom: 0.6rem;
+}
+
+.page-hero__content p { font-size: 1.1rem; opacity: 0.8; }
+
+/* Heritage Inserts */
+.heritage { background: var(--color-bg); }
+
+.heritage__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.heritage__card {
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-white);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.06);
+  transition: var(--transition);
+}
+
+.heritage__card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+.heritage__card-img {
+  position: relative;
+  height: 280px;
+  overflow: hidden;
+}
+
+.heritage__card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.heritage__card:hover .heritage__card-img img {
+  transform: scale(1.06);
+}
+
+.heritage__card-tag {
+  position: absolute;
+  top: 1.2rem;
+  left: 1.2rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  padding: 0.35rem 1rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--color-primary-dark);
+  border-radius: 2px;
+}
+
+.heritage__card-body {
+  padding: 1.8rem;
+}
+
+.heritage__card-body h3 {
+  font-size: 1.4rem;
+  color: var(--color-primary-dark);
+  margin-bottom: 0.6rem;
+}
+
+.heritage__card-body p {
+  font-size: 0.92rem;
+  color: var(--color-text-light);
+  line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+  .heritage__grid { grid-template-columns: 1fr; max-width: 480px; margin-left: auto; margin-right: auto; }
+  .heritage__card-img { height: 220px; }
+}
+
+/* Origin */
+.origin__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.origin__grid .eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+.origin__grid h2 {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  color: var(--color-primary-dark);
+  margin-bottom: 1.2rem;
+}
+
+.origin__grid p {
+  color: var(--color-text-light);
+  line-height: 1.8;
+  margin-bottom: 0.8rem;
+}
+
+.origin__img {
+  width: 100%;
+  height: 480px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+/* Philosophy quote */
+.philosophy { background: var(--color-primary-dark); }
+
+.philosophy__inner {
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.philosophy__inner blockquote {
+  font-family: var(--font-heading);
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-style: italic;
+  color: var(--color-white);
+  line-height: 1.6;
+}
+
+.philosophy__inner cite {
+  display: block;
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-accent-light);
+  font-style: normal;
+}
+
+/* Video */
+.history-video { background: var(--color-bg-alt); }
+.history-video__wrapper { max-width: 800px; margin: 0 auto; }
+
+/* Differentiation */
+.diff__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.diff-card {
+  padding: 2rem 1.5rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+  border-top: 3px solid var(--color-primary);
+}
+
+.diff-card span { font-size: 2rem; display: block; margin-bottom: 1rem; }
+
+.diff-card h3 {
+  font-size: 1.05rem;
+  color: var(--color-primary-dark);
+  margin-bottom: 0.6rem;
+}
+
+.diff-card p { font-size: 0.88rem; color: var(--color-text-light); line-height: 1.6; }
+
+@media (max-width: 768px) {
+  .origin__grid { grid-template-columns: 1fr; gap: 2rem; }
+  .origin__img { height: 300px; }
+  .diff__grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 480px) {
+  .diff__grid { grid-template-columns: 1fr; }
+}

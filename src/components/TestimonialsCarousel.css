@@ -1,0 +1,37 @@
+.testimonials { background: var(--color-bg-alt); }
+
+.testimonials__slider { padding-bottom: 3rem !important; }
+
+.testimonial-card {
+  background: var(--color-white);
+  padding: 2rem;
+  border-radius: 4px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.05);
+}
+
+.testimonial-card__stars { color: var(--color-accent); font-size: 1.1rem; letter-spacing: 2px; }
+
+.testimonial-card__text {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--color-text);
+  line-height: 1.7;
+  flex: 1;
+}
+
+.testimonial-card__author { display: flex; flex-direction: column; gap: 0.2rem; }
+.testimonial-card__author strong { font-size: 0.9rem; font-weight: 500; }
+.testimonial-card__author span { font-size: 0.8rem; color: var(--color-text-light); }
+
+.testimonial-card__product {
+  font-size: 0.75rem !important;
+  color: var(--color-primary) !important;
+  font-style: italic;
+}
+
+.swiper-pagination-bullet-active { background: var(--color-primary) !important; }

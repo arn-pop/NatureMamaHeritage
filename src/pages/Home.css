@@ -1,0 +1,206 @@
+/* Hero */
+.hero {
+  position: relative;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.65));
+}
+
+.hero__content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  color: var(--color-white);
+}
+
+.hero__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+.hero__content h1 {
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 300;
+  line-height: 1;
+  margin-bottom: 1.2rem;
+}
+
+.hero__content h1 em {
+  font-style: italic;
+  font-weight: 300;
+  color: var(--color-accent);
+}
+
+.hero__content p {
+  font-size: 1.1rem;
+  opacity: 0.85;
+  max-width: 500px;
+  margin: 0 auto 2rem;
+}
+
+.hero__ctas { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+.hero__scroll {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.hero__scroll span {
+  display: block;
+  width: 1px;
+  height: 50px;
+  background: rgba(255, 255, 255, 0.4);
+  animation: scrollPulse 2s ease infinite;
+}
+
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.3; transform: scaleY(0.6); }
+  50% { opacity: 1; transform: scaleY(1); }
+}
+
+/* Mission */
+.mission__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+.mission__text h2 {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  color: var(--color-primary-dark);
+  margin-bottom: 1.2rem;
+}
+
+.mission__text p {
+  color: var(--color-text-light);
+  margin-bottom: 0.8rem;
+  line-height: 1.8;
+}
+
+.mission__image img {
+  width: 100%;
+  height: 500px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+/* Audience */
+.audience { background: var(--color-bg-alt); }
+
+.audience__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.audience__card {
+  text-align: center;
+  padding: 2rem 1.5rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+  transition: var(--transition);
+}
+
+.audience__card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08); }
+
+.audience__icon { font-size: 2rem; display: block; margin-bottom: 1rem; }
+
+.audience__card h3 {
+  font-size: 1.1rem;
+  color: var(--color-primary-dark);
+  margin-bottom: 0.6rem;
+}
+
+.audience__card p { font-size: 0.88rem; color: var(--color-text-light); line-height: 1.6; }
+
+@media (max-width: 768px) {
+  .mission__grid { grid-template-columns: 1fr; gap: 2rem; }
+  .mission__image img { height: 300px; }
+  .audience__grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Product Lines */
+.lines { background: var(--color-bg-alt); }
+
+.lines__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.line-card {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  background: var(--color-white);
+  border-radius: 4px;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.04);
+  transition: var(--transition);
+}
+
+.line-card:hover { transform: translateY(-6px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08); }
+
+.line-card__icon { font-size: 2.5rem; display: block; margin-bottom: 1rem; }
+
+.line-card h3 {
+  font-size: 1.15rem;
+  color: var(--color-primary-dark);
+  margin-bottom: 0.6rem;
+}
+
+.line-card p { font-size: 0.88rem; color: var(--color-text-light); line-height: 1.6; margin-bottom: 1rem; }
+
+.line-card__link {
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 500;
+  transition: var(--transition);
+}
+.line-card__link:hover { color: var(--color-primary-dark); }
+
+/* Video */
+.home-video__wrapper { max-width: 800px; margin: 0 auto; }
+
+@media (max-width: 768px) {
+  .lines__grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 480px) {
+  .lines__grid { grid-template-columns: 1fr; }
+}

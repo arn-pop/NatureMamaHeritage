@@ -1,0 +1,357 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NatureMama Heritage — Order API (Lambda + API Gateway + DynamoDB + SES)
+
+Parameters:
+  SenderEmail:
+    Type: String
+    Description: Verified SES email address used to send order confirmations
+    Default: orders@naturemamaheritage.com
+  StageName:
+    Type: String
+    Default: prod
+    Description: API Gateway deployment stage name
+
+Resources:
+
+  # ─────────────────────────────────────────────
+  #  DynamoDB Table — Orders
+  # ─────────────────────────────────────────────
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: NatureMamaOrders
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: orderNumber
+          AttributeType: S
+      KeySchema:
+        - AttributeName: orderNumber
+          KeyType: HASH
+
+  # ─────────────────────────────────────────────
+  #  IAM Role for Lambda
+  # ─────────────────────────────────────────────
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: NatureMamaOrderLambdaRole
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: NatureMamaOrderPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # CloudWatch Logs
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub arn:aws:logs:us-east-1:${AWS::AccountId}:*
+              # DynamoDB
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:Scan
+                Resource: !GetAtt OrdersTable.Arn
+              # SES
+              - Effect: Allow
+                Action:
+                  - ses:SendEmail
+                  - ses:SendRawEmail
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    ses:FromAddress: !Ref SenderEmail
+
+  # ─────────────────────────────────────────────
+  #  Lambda Function — Inline CommonJS (Node.js 20.x)
+  # ─────────────────────────────────────────────
+  OrderFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: NatureMamaOrderHandler
+      Runtime: nodejs20.x
+      Handler: index.handler
+      Timeout: 15
+      MemorySize: 256
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref OrdersTable
+          SENDER_EMAIL: !Ref SenderEmail
+      Code:
+        ZipFile: |
+          'use strict';
+          const { DynamoDBClient, PutItemCommand } = require('@aws-sdk/client-dynamodb');
+          const { SESClient, SendEmailCommand } = require('@aws-sdk/client-ses');
+
+          const ddb = new DynamoDBClient({ region: 'us-east-1' });
+          const ses = new SESClient({ region: 'us-east-1' });
+
+          function buildEmailHtml(order) {
+            var itemsHtml = order.items.map(function(item) {
+              return '<tr>' +
+                '<td style="padding:12px 16px;border-bottom:1px solid #EDE8DF;font-family:Jost,Helvetica,Arial,sans-serif;font-size:14px;color:#2C2A26;">' +
+                  item.name + ' <span style="color:#8B6F47;font-size:12px;">(' + item.category + ')</span>' +
+                '</td>' +
+                '<td style="padding:12px 16px;border-bottom:1px solid #EDE8DF;text-align:center;font-family:Jost,Helvetica,Arial,sans-serif;font-size:14px;color:#2C2A26;">' +
+                  item.qty +
+                '</td>' +
+                '<td style="padding:12px 16px;border-bottom:1px solid #EDE8DF;text-align:right;font-family:Jost,Helvetica,Arial,sans-serif;font-size:14px;color:#4A6741;font-weight:500;">' +
+                  '\u20AC' + (item.price * item.qty).toFixed(2) +
+                '</td>' +
+              '</tr>';
+            }).join('');
+
+            var shippingText = order.shipping === 0 ? 'Free' : ('\u20AC' + order.shipping.toFixed(2));
+
+            return '<!DOCTYPE html>' +
+            '<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>' +
+            '<body style="margin:0;padding:0;background-color:#F8F5F0;font-family:Jost,Helvetica,Arial,sans-serif;">' +
+            '<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F8F5F0;padding:40px 20px;">' +
+            '<tr><td align="center">' +
+            '<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">' +
+
+            '<!-- Header -->' +
+            '<tr><td style="background:linear-gradient(135deg,#4A6741,#7A9E7E);padding:40px 32px;text-align:center;border-radius:4px 4px 0 0;">' +
+              '<p style="margin:0 0 8px;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#C4A882;">\uD83C\uDF3F NatureMama Heritage</p>' +
+              '<h1 style="margin:0;font-family:Georgia,Cormorant Garamond,serif;font-size:28px;font-weight:400;color:#FFFFFF;">Order Confirmation</h1>' +
+              '<p style="margin:12px 0 0;font-size:14px;color:rgba(255,255,255,0.8);">Thank you for your order, ' + order.customer.fullName.split(' ')[0] + '!</p>' +
+            '</td></tr>' +
+
+            '<!-- Order Number -->' +
+            '<tr><td style="background:#FFFFFF;padding:24px 32px;text-align:center;border-bottom:1px solid #EDE8DF;">' +
+              '<p style="margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8B6F47;">Order Number</p>' +
+              '<p style="margin:6px 0 0;font-size:20px;font-weight:500;color:#4A6741;letter-spacing:1px;">' + order.orderNumber + '</p>' +
+            '</td></tr>' +
+
+            '<!-- Items -->' +
+            '<tr><td style="background:#FFFFFF;padding:24px 32px;">' +
+              '<h2 style="margin:0 0 16px;font-family:Georgia,Cormorant Garamond,serif;font-size:20px;font-weight:400;color:#4A6741;">Your Products</h2>' +
+              '<table width="100%" cellpadding="0" cellspacing="0">' +
+                '<tr style="background:#F8F5F0;">' +
+                  '<th style="padding:10px 16px;text-align:left;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#6B6560;font-weight:500;">Product</th>' +
+                  '<th style="padding:10px 16px;text-align:center;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#6B6560;font-weight:500;">Qty</th>' +
+                  '<th style="padding:10px 16px;text-align:right;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#6B6560;font-weight:500;">Price</th>' +
+                '</tr>' +
+                itemsHtml +
+              '</table>' +
+            '</td></tr>' +
+
+            '<!-- Totals -->' +
+            '<tr><td style="background:#FFFFFF;padding:0 32px 24px;">' +
+              '<table width="100%" cellpadding="0" cellspacing="0" style="border-top:2px solid #EDE8DF;padding-top:16px;">' +
+                '<tr><td style="padding:6px 0;font-size:14px;color:#6B6560;">Subtotal</td><td style="padding:6px 0;text-align:right;font-size:14px;color:#6B6560;">\u20AC' + order.subtotal.toFixed(2) + '</td></tr>' +
+                '<tr><td style="padding:6px 0;font-size:14px;color:#6B6560;">Shipping</td><td style="padding:6px 0;text-align:right;font-size:14px;color:#6B6560;">' + shippingText + '</td></tr>' +
+                '<tr><td style="padding:12px 0 0;font-size:18px;font-weight:500;color:#2C2A26;border-top:1px solid #EDE8DF;">Total</td><td style="padding:12px 0 0;text-align:right;font-size:18px;font-weight:500;color:#4A6741;border-top:1px solid #EDE8DF;">\u20AC' + order.total.toFixed(2) + '</td></tr>' +
+              '</table>' +
+            '</td></tr>' +
+
+            '<!-- Delivery -->' +
+            '<tr><td style="background:#F8F5F0;padding:24px 32px;">' +
+              '<h2 style="margin:0 0 12px;font-family:Georgia,Cormorant Garamond,serif;font-size:18px;font-weight:400;color:#4A6741;">Delivery Address</h2>' +
+              '<p style="margin:0;font-size:14px;color:#2C2A26;line-height:1.7;">' +
+                order.customer.fullName + '<br>' +
+                order.customer.street + '<br>' +
+                order.customer.zip + ' ' + order.customer.city + '<br>' +
+                order.customer.phone + '<br>' +
+                order.customer.email +
+              '</p>' +
+            '</td></tr>' +
+
+            '<!-- Footer -->' +
+            '<tr><td style="background:#4A6741;padding:32px;text-align:center;border-radius:0 0 4px 4px;">' +
+              '<p style="margin:0 0 8px;font-size:13px;color:rgba(255,255,255,0.7);">Questions about your order?</p>' +
+              '<p style="margin:0 0 16px;font-size:13px;color:rgba(255,255,255,0.7);">Contact us at hello@naturemamaheritage.com</p>' +
+              '<p style="margin:0;font-size:11px;color:rgba(255,255,255,0.4);">\u00A9 ' + new Date().getFullYear() + ' NatureMama Heritage \u2014 Entreprise \u00E0 Mission</p>' +
+              '<p style="margin:6px 0 0;font-size:10px;color:rgba(255,255,255,0.3);font-style:italic;">Food supplements \u2014 not a substitute for a varied and balanced diet.</p>' +
+            '</td></tr>' +
+
+            '</table></td></tr></table></body></html>';
+          }
+
+          exports.handler = async function(event) {
+            var headers = {
+              'Content-Type': 'application/json',
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Headers': 'Content-Type',
+              'Access-Control-Allow-Methods': 'POST,OPTIONS'
+            };
+
+            if (event.httpMethod === 'OPTIONS') {
+              return { statusCode: 200, headers: headers, body: '' };
+            }
+
+            try {
+              var order = JSON.parse(event.body);
+
+              // Validate required fields
+              if (!order.orderNumber || !order.customer || !order.items || !order.items.length) {
+                return { statusCode: 400, headers: headers, body: JSON.stringify({ message: 'Missing required order fields' }) };
+              }
+
+              var now = new Date().toISOString();
+
+              // Save to DynamoDB
+              var itemsList = order.items.map(function(item) {
+                return {
+                  M: {
+                    id: { N: String(item.id) },
+                    name: { S: item.name },
+                    price: { N: String(item.price) },
+                    qty: { N: String(item.qty) },
+                    category: { S: item.category || 'unknown' }
+                  }
+                };
+              });
+
+              var putParams = {
+                TableName: process.env.TABLE_NAME,
+                Item: {
+                  orderNumber: { S: order.orderNumber },
+                  createdAt: { S: now },
+                  customerName: { S: order.customer.fullName },
+                  customerEmail: { S: order.customer.email },
+                  customerPhone: { S: order.customer.phone || '' },
+                  customerStreet: { S: order.customer.street },
+                  customerZip: { S: order.customer.zip },
+                  customerCity: { S: order.customer.city },
+                  items: { L: itemsList },
+                  subtotal: { N: String(order.subtotal) },
+                  shipping: { N: String(order.shipping) },
+                  total: { N: String(order.total) },
+                  status: { S: 'confirmed' }
+                }
+              };
+
+              await ddb.send(new PutItemCommand(putParams));
+
+              // Send confirmation email via SES
+              var emailHtml = buildEmailHtml(order);
+
+              var emailParams = {
+                Source: order.senderName ? (order.senderName + ' <' + process.env.SENDER_EMAIL + '>') : process.env.SENDER_EMAIL,
+                Destination: {
+                  ToAddresses: [order.customer.email]
+                },
+                Message: {
+                  Subject: {
+                    Data: 'Order Confirmation ' + order.orderNumber + ' - NatureMama Heritage',
+                    Charset: 'UTF-8'
+                  },
+                  Body: {
+                    Html: {
+                      Data: emailHtml,
+                      Charset: 'UTF-8'
+                    },
+                    Text: {
+                      Data: 'Thank you for your order ' + order.orderNumber + '! Total: EUR ' + order.total.toFixed(2) + '. We will ship to: ' + order.customer.street + ', ' + order.customer.zip + ' ' + order.customer.city + '.',
+                      Charset: 'UTF-8'
+                    }
+                  }
+                }
+              };
+
+              await ses.send(new SendEmailCommand(emailParams));
+
+              return {
+                statusCode: 200,
+                headers: headers,
+                body: JSON.stringify({ message: 'Order placed successfully', orderNumber: order.orderNumber })
+              };
+
+            } catch (err) {
+              console.error('Order processing error:', err);
+              return {
+                statusCode: 500,
+                headers: headers,
+                body: JSON.stringify({ message: 'Internal server error: ' + err.message })
+              };
+            }
+          };
+
+  # ─────────────────────────────────────────────
+  #  API Gateway — REST API
+  # ─────────────────────────────────────────────
+  OrderApi:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: NatureMamaOrderAPI
+      Description: REST API for NatureMama Heritage orders
+
+  OrdersResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref OrderApi
+      ParentId: !GetAtt OrderApi.RootResourceId
+      PathPart: orders
+
+  # POST /orders
+  OrdersPostMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref OrderApi
+      ResourceId: !Ref OrdersResource
+      HttpMethod: POST
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/${OrderFunction.Arn}/invocations
+
+  # OPTIONS /orders (CORS)
+  OrdersOptionsMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref OrderApi
+      ResourceId: !Ref OrdersResource
+      HttpMethod: OPTIONS
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        Uri: !Sub arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/${OrderFunction.Arn}/invocations
+
+  # Lambda permission for API Gateway
+  ApiGatewayInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref OrderFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:us-east-1:${AWS::AccountId}:${OrderApi}/*
+
+  # Deployment
+  ApiDeployment:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn:
+      - OrdersPostMethod
+      - OrdersOptionsMethod
+    Properties:
+      RestApiId: !Ref OrderApi
+
+  ApiStage:
+    Type: AWS::ApiGateway::Stage
+    Properties:
+      RestApiId: !Ref OrderApi
+      DeploymentId: !Ref ApiDeployment
+      StageName: !Ref StageName
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL (use this in your .env file as VITE_API_URL)
+    Value: !Sub https://${OrderApi}.execute-api.us-east-1.amazonaws.com/${StageName}
+  OrdersTableName:
+    Description: DynamoDB table name for orders
+    Value: !Ref OrdersTable
+  LambdaFunctionName:
+    Description: Lambda function name
+    Value: !Ref OrderFunction
